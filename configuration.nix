@@ -109,9 +109,17 @@ in
   # source address, so a client mounting over the tailnet must be listed in
   # nfs-clients.nix by its 100.x address. openFirewall opens UDP 41641 so peers
   # can connect directly rather than through a DERP relay.
+  #
+  # The server is also offered as an exit node, so a device on the tailnet can
+  # send all its internet traffic through it, like a VPN. useRoutingFeatures
+  # "server" turns on IP forwarding and loosens reverse-path filtering, which
+  # forwarding needs. The advertisement must still be approved once in the
+  # Tailscale admin console (Machines > server > Edit route settings).
   services.tailscale = {
     enable = true;
     openFirewall = true;
+    useRoutingFeatures = "server";
+    extraSetFlags = [ "--advertise-exit-node" ];
   };
 
   # mDNS
@@ -140,6 +148,7 @@ in
 
   environment.systemPackages = with pkgs; [
     git
+    gh
     vim
     htop
     gcc
