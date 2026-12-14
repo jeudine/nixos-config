@@ -171,6 +171,8 @@ in
     gnumake
     pkg-config
     alsa-lib
+    wireviz
+    kicad-small
   ]
     ++ [
       inputs.claude-code.packages.${pkgs.stdenv.hostPlatform.system}.default
