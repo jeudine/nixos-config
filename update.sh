@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Update flake inputs, rebuild the system, and commit the new lock file. Then,
-# if / is nearly full, delete old system generations and collect garbage.
+# Update flake inputs, rebuild the system, and commit the new lock file. Before
+# and after the rebuild, if / is nearly full, delete old system generations and
+# collect garbage: an update can rebuild most of the ~14G system, so the build
+# needs the room.
 #
 # Usage:
 #   ./update.sh              # update all inputs
@@ -72,8 +74,15 @@ if git diff --quiet flake.lock; then
   exit 0
 fi
 
+free_disk_if_full
+
 echo "==> Rebuilding $HOST"
-sudo nixos-rebuild switch --flake ".#$HOST" --impure
+if ! sudo nixos-rebuild switch --flake ".#$HOST" --impure; then
+  # Put the old lock back so the next run does not refuse on a dirty tree.
+  git checkout -- flake.lock
+  echo "error: rebuild failed; flake.lock restored. / is $(root_usage)% full." >&2
+  exit 1
+fi
 
 echo "==> Committing flake.lock"
 git add flake.lock

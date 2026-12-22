@@ -135,6 +135,15 @@ in
   # Flake
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
 
+  # Disk space. / is only 59G and the system closure is ~14G, so an update that
+  # rebuilds most of it can fill the disk mid-build. When free space drops
+  # below min-free during a build, the daemon collects garbage until max-free is
+  # free. That only reaches unreferenced store paths: old generations stay until
+  # update.sh deletes them. optimise hard-links identical files in the store.
+  nix.settings.min-free = 2 * 1024 * 1024 * 1024;
+  nix.settings.max-free = 8 * 1024 * 1024 * 1024;
+  nix.optimise.automatic = true;
+
   # Claude
   nixpkgs.config.allowUnfreePredicate = pkg:
     builtins.elem (lib.getName pkg) [ "claude" ];
@@ -142,6 +151,20 @@ in
   # Rust. rust-overlay provides pkgs.rust-bin, pinned through flake.lock, so the
   # toolchain moves only when ./update.sh updates the input.
   nixpkgs.overlays = [ inputs.rust-overlay.overlays.default ];
+
+  # bin/claude-rc appends everything `claude remote-control` draws to its log,
+  # and the screen is redrawn constantly: it reached 7G in a month. Cap it.
+  # copytruncate because the writer keeps the file open; logrotate runs hourly.
+  services.logrotate.settings.claude-rc = {
+    files = "/home/julien/.local/state/claude-rc/claude-rc.log";
+    su = "julien users";
+    size = "50M";
+    rotate = 1;
+    copytruncate = true;
+    compress = true;
+    missingok = true;
+    notifempty = true;
+  };
 
   # Put ~/.local/bin on PATH.
   environment.localBinInPath = true;

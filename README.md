@@ -270,10 +270,11 @@ The script derives the flake attribute from `hostname`; override it with
 `HOST_OVERRIDE=server ./update.sh` if the machine's hostname ever differs from
 the `nixosConfigurations` name.
 
-Once it has finished, the script checks how full `/` is. At 85% or more, it
-deletes every system generation except the newest 5, the same number the
-systemd-boot menu keeps, and then collects garbage from the Nix store. Both
-numbers can be overridden:
+Before and after the rebuild, the script checks how full `/` is. At 85% or
+more, it deletes every system generation except the newest 5, the same number
+the systemd-boot menu keeps, and then collects garbage from the Nix store. If
+the rebuild fails, it restores `flake.lock` so the next run is not blocked by a
+dirty tree. Both numbers can be overridden:
 
 ```bash
 DISK_THRESHOLD=90 KEEP_GENERATIONS=3 ./update.sh
