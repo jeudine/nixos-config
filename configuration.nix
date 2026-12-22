@@ -196,6 +196,7 @@ in
     alsa-lib
     wireviz
     kicad-small
+    freerouting
   ]
     ++ [
       inputs.claude-code.packages.${pkgs.stdenv.hostPlatform.system}.default
